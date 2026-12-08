@@ -1,4 +1,4 @@
-// Gọi con phản biện từ dòng lệnh.
+// Gọi Thành Trung (con phản biện) từ dòng lệnh.
 //
 //   npm run phan-bien -- --cau-hoi "Tính lãi kép 100tr, 7%/năm, 5 năm" \
 //       --cau-tra-loi "Sau 5 năm được 140,26 triệu"

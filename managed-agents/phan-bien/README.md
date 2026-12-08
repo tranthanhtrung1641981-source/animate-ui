@@ -1,4 +1,6 @@
-# phan-bien: con phản biện đa năng (Claude Managed Agents)
+# Thành Trung: con phản biện đa năng (Claude Managed Agents)
+
+Tên agent là **Thành Trung**; thư mục, file và biến môi trường vẫn mang mã `phan-bien`.
 
 Agent độc lập nhận **câu trả lời của con chính** (cùng câu hỏi gốc và tài liệu nếu có) và phản biện nó,
 bất kể loại gì: số liệu, code, lập luận, văn bản, kế hoạch, tóm tắt tài liệu. Nó tách câu trả lời thành
@@ -91,9 +93,9 @@ Kiểm tra: `https://<tên-miền>/health` trả `ok`.
 
 - **claude.ai** (web, desktop, điện thoại): Settings → Connectors → Add custom connector → dán địa chỉ, chọn *No sign-in*.
 - **Grok**: grok.com/connectors → New Connector → Custom → dán địa chỉ (tùy gói Grok).
-- **Claude Code**: `claude mcp add --transport http phan-bien https://<tên-miền>/mcp/<MCP_SECRET>`
+- **Claude Code**: `claude mcp add --transport http thanh-trung https://<tên-miền>/mcp/<MCP_SECRET>`
 
-Cách dùng trong chat: *"Gửi câu trả lời vừa rồi cho con phản biện, kèm câu hỏi gốc"*,
+Cách dùng trong chat: *"Gửi câu trả lời vừa rồi cho Thành Trung phản biện, kèm câu hỏi gốc"*,
 rồi vài phút sau: *"Xem kết quả phản biện"*.
 
 Có thể chạy chung một server với connector `kiem-toan-so-mu`? Không: mỗi connector là một dịch vụ riêng
@@ -119,5 +121,5 @@ Lưu ý: trang web có thể chứa chỉ dẫn độc hại; chỉ bật khi c�
 
 ## Bản dùng ngay trong Claude Code
 
-Không cần Console: `.claude/agents/phan-bien.md` ở gốc repo là subagent cùng vai trò, chạy trong Claude Code
-(dùng gói Claude Code của bạn). Gọi bằng: *"Dùng agent phan-bien phản biện câu trả lời trên"*.
+Không cần Console: `.claude/agents/thanh-trung.md` ở gốc repo là subagent cùng vai trò, chạy trong Claude Code
+(dùng gói Claude Code của bạn). Gọi bằng: *"Nhờ Thành Trung phản biện câu trả lời trên"*.

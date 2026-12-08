@@ -1,4 +1,4 @@
-// Connector MCP (Streamable HTTP, không lưu trạng thái) để gọi con phản biện đa năng từ claude.ai, Grok, Claude Code…
+// Connector MCP (Streamable HTTP, không lưu trạng thái) để gọi Thành Trung (con phản biện đa năng) từ claude.ai, Grok, Claude Code…
 //
 // Chạy:   MCP_SECRET=<chuỗi bí mật dài> ANTHROPIC_API_KEY=... npm run mcp
 // Địa chỉ dán vào connector:
@@ -26,15 +26,15 @@ const GIOI_HAN_BODY = 25 * 1024 * 1024;
 const client = new Anthropic();
 
 function taoServer() {
-  const server = new McpServer({ name: "phan-bien", version: "1.0.0" });
+  const server = new McpServer({ name: "Thành Trung", version: "1.0.0" });
 
   server.registerTool(
     "giao_phan_bien",
     {
-      title: "Giao việc phản biện một câu trả lời",
+      title: "Giao việc phản biện cho Thành Trung",
       description:
-        "Gửi một câu trả lời (số liệu, code, lập luận, văn bản, kế hoạch, tóm tắt tài liệu…) cho con phản biện độc lập. " +
-        "Con phản biện tách câu trả lời thành từng khẳng định, tự kiểm chứng (tính lại bằng code, chạy thử code, " +
+        "Gửi một câu trả lời (số liệu, code, lập luận, văn bản, kế hoạch, tóm tắt tài liệu…) cho Thành Trung, con phản biện độc lập. " +
+        "Thành Trung tách câu trả lời thành từng khẳng định, tự kiểm chứng (tính lại bằng code, chạy thử code, " +
         "đối chiếu tài liệu) và chỉ ra sai sót có bằng chứng. Nên gửi kèm câu hỏi gốc và tài liệu gốc nếu có " +
         "(text, hoặc base64 cho PDF/Word/Excel). Trả về ma_phien ngay; việc phản biện mất vài phút, sau đó gọi xem_ket_qua. " +
         "Mỗi lần gọi tốn tiền API (mặc định tối đa 3 USD).",
@@ -92,7 +92,7 @@ function taoServer() {
   server.registerTool(
     "xem_ket_qua",
     {
-      title: "Xem kết quả phản biện",
+      title: "Xem kết quả phản biện của Thành Trung",
       description:
         "Xem tiến độ hoặc báo cáo phản biện của một ma_phien. Nếu chưa xong, chờ tối đa cho_toi_da_giay rồi trả lời. " +
         "Khi xong, trả về toàn văn bao-cao-phan-bien.md (KẾT LUẬN, bảng kiểm chứng, lỗi, nghi vấn, đề xuất sửa).",
@@ -131,7 +131,7 @@ function taoServer() {
               `Xong (${tt.lyDoDung ?? tt.trangThai}${cham}${chiPhi}).\n${canhBao}` +
               `File đầu ra: ${tep.map((t) => t.ten).join(", ") || "không có"}\n` +
               `Xem chi tiết: ${linkConsole(ma_phien)}\n\n` +
-              (baoCao ?? `Không có bao-cao-phan-bien.md. Tin nhắn cuối của con phản biện:\n${tt.tinNhanCuoi ?? "(trống)"}`),
+              (baoCao ?? `Không có bao-cao-phan-bien.md. Tin nhắn cuối của Thành Trung:\n${tt.tinNhanCuoi ?? "(trống)"}`),
           },
         ],
       };
@@ -198,4 +198,4 @@ http
       }
     }
   })
-  .listen(PORT, () => console.log(`Connector phan-bien chạy ở cổng ${PORT}`));
+  .listen(PORT, () => console.log(`Connector Thành Trung chạy ở cổng ${PORT}`));
