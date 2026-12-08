@@ -10,13 +10,16 @@
 # Có commit mới thì head SHA đổi, comment cũ không còn khớp: cổng tự đỏ,
 # không cần gỡ nhãn, nên workflow không cần quyền ghi.
 #
-# Dùng pull_request_target để workflow luôn lấy từ nhánh main: PR không tự
-# sửa được cổng của chính nó. An toàn vì job KHÔNG checkout và không chạy
-# code nào của PR, chỉ đọc PR, nhãn và comment qua API với quyền chỉ đọc.
+# Chạy bằng pull_request (không dùng pull_request_target: GitHub chặn sự
+# kiện đó mặc định ở repo public từ 02/12/2026, và nó chỉ lấy workflow từ
+# main). Job không checkout, không chạy code của PR, token chỉ đọc. Một PR
+# có thể sửa file này hoặc thêm job trùng tên "cong-3", nên chốt chặn cuối
+# là luật: PR đổi .github/workflows/ hoặc docs/dieu-phoi.md chỉ được gắn
+# "cong-3-dat" sau khi Luân bấm đồng ý (docs/dieu-phoi.md, "Việc nặng").
 name: cong-3
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
 
 concurrency:

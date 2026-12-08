@@ -59,10 +59,12 @@ Claude không tự phản biện code của Claude để qua cổng 3.
         `gh api repos/<owner>/<repo>/issues/<số PR>/labels -f "labels[]=cong-3-dat"`.
         Nhãn đã có sẵn (phản biện lại sau commit mới) thì chạy lại lần
         `cong-3` đỏ của head đó (`actions/runs/<run_id>/rerun-failed-jobs`).
-   - Workflow `cong-3` (chạy bằng `pull_request_target`, luôn lấy bản trên
-     `main`, PR không tự sửa được) chỉ xanh khi có nhãn **và** SHA trong
-     comment `cong-3-dat:` mới nhất của chủ repo trùng head hiện tại. Commit
-     mới đẩy lên là cổng tự đỏ, phải phản biện lại.
+   - Workflow `cong-3` chỉ xanh khi có nhãn **và** SHA trong comment
+     `cong-3-dat:` mới nhất của chủ repo trùng head hiện tại. Commit mới đẩy
+     lên là cổng tự đỏ, phải phản biện lại.
+   - Một PR sửa được chính `cong-3` hoặc thêm job trùng tên, nên PR đổi
+     `.github/workflows/` hay `docs/dieu-phoi.md` chỉ được ghi comment
+     `cong-3-dat:` sau khi Luân bấm đồng ý (xem "Việc nặng").
 5. **Tự gộp khi đủ điều kiện**: bật auto-merge cho PR:
    `gh api -X PUT repos/<owner>/<repo>/pulls/<số PR>/ccr/auto_merge -f merge_method=squash`.
    GitHub tự gộp khi `ci` và `cong-3` cùng xanh (luật bảo vệ nhánh `main`).
