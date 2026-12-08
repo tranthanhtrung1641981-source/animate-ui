@@ -182,8 +182,10 @@ export async function theoDoi(
         break;
       case "agent.thread_message_received": {
         // Lời khuyên của cố vấn (thread "anthropic.advisor") gửi về thread chính.
-        const text = ev.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
-        ghiLog(`[${ev.from_agent_name === "anthropic.advisor" ? "cố vấn" : ev.from_agent_name}] ${text}\n`);
+        // Cố vấn Opus 5.5 có thể trả lời dạng mã hóa: agent đọc được, mình thì không.
+        const text = ev.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
+        const ten = ev.from_agent_name === "anthropic.advisor" ? "cố vấn" : ev.from_agent_name;
+        ghiLog(`[${ten}] ${text || "(đã góp ý — nội dung được mã hóa, chỉ agent đọc được)"}\n`);
         break;
       }
       case "span.outcome_evaluation_end":
