@@ -1,0 +1,58 @@
+# Test tương tác Playwright trên trang docs (apps/v2) đã build. Chạy lâu
+# (hơn 25 phút) và còn vài test hỏng từ trước, nên chỉ để tham khảo: chạy
+# hằng đêm trên main và khi bấm tay, không chạy trên mỗi PR, không chặn gộp.
+name: giao-dien
+
+on:
+  schedule:
+    - cron: '17 19 * * *' # 02:17 giờ Việt Nam
+  workflow_dispatch:
+
+concurrency:
+  group: giao-dien-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  giao-dien:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm --filter v2 exec playwright install --with-deps chromium
+      # Chạy trên bản build production: nhanh và ổn định hơn next dev.
+      - name: test tương tác
+        working-directory: apps/v2
+        run: |
+          pnpm next start -p 3300 > next.log 2>&1 &
+          up=
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:3300; then up=1; break; fi
+            sleep 2
+          done
+          if [ -z "$up" ]; then
+            echo "::error::Server docs không lên sau 120 giây."
+            cat next.log
+            exit 1
+          fi
+          pnpm test:interaction --reporter=dot
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: apps/v2/tests/.results
+          retention-days: 7

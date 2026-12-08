@@ -1,0 +1,39 @@
+# Kiểm tự động của đường về một việc. Job "ci" (lint, kiểm kiểu, build,
+# test đơn vị) là bắt buộc để gộp. Test tương tác Playwright chạy riêng theo
+# lịch ở workflow giao-dien.yml, không chạy trên mỗi PR.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check-types
+      # Trang docs đọc số sao GitHub lúc build; chỉ bước này cần token.
+      - run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm --filter @animate-ui/cli --filter @animate-ui/vue test
