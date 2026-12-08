@@ -28,7 +28,11 @@ Tài liệu này là luật chung cho mọi phiên Claude làm việc trên repo
 1. **Codex** (GPT-5.6), khi đã nối (đăng nhập crosswalk với tên `Codex`,
    hoặc có key OpenAI trong môi trường cloud để chạy `codex exec`).
 2. **Grok**: `Titi (Grok Bot)` đang nối crosswalk; Grok Build tạm nghỉ.
-3. **Gemini / Antigravity**: tạm nghỉ, hết hạn mức.
+3. **Gemini**: `Gemini` đang nối crosswalk (đã vào `dieuphoiai`);
+   Antigravity tạm nghỉ.
+
+Titi và Gemini chưa tự kiểm crosswalk: giao task xong thì báo Phiên Tổng để
+Luân bảo AI đó "check crosswalk".
 
 Không AI phản biện nào trả lời trong 24 giờ thì hỏi Luân (xem "Việc nặng").
 Claude không tự phản biện code của Claude để qua cổng 3.
