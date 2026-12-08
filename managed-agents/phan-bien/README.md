@@ -16,6 +16,7 @@ agents/phan-bien.md            cấu hình agent + hướng dẫn (system prompt
 environments/phan-bien.yaml    sandbox: mạng giới hạn, không web, không MCP
 src/phan-bien.ts               lõi: tạo phiên, theo dõi, lấy báo cáo
 src/cli.ts                     gọi bằng dòng lệnh
+src/mcp-server.ts              connector MCP cho claude.ai, Grok, Claude Code
 ```
 
 **Chi phí:** tính vào tài khoản Claude Console (không nằm trong gói claude.ai): token theo giá model
@@ -66,6 +67,37 @@ const { baoCao } = await layKetQua(client, s.id);
 
 Không muốn giữ kết nối: `taoPhien(client, yc, { guiNgay: true, nguon: "app" })`, vài phút sau gọi
 `xemTrangThai(client, id)` rồi `layKetQua(client, id)`.
+
+## 4. Gọi trong mọi khung chat (connector MCP)
+
+Connector cung cấp 2 công cụ: `giao_phan_bien` (gửi câu trả lời + câu hỏi gốc + tài liệu, trả `ma_phien` ngay) và
+`xem_ket_qua` (xem tiến độ / lấy báo cáo).
+
+**Chạy server** trên một nơi có HTTPS cổng 443 (Render, Railway, Fly.io, VPS có Caddy/Nginx…):
+
+| Biến môi trường | Giá trị |
+|---|---|
+| `ANTHROPIC_API_KEY` | API key tạo trong Claude Console (server không dùng được `ant auth login`) |
+| `PHAN_BIEN_AGENT_ID`, `PHAN_BIEN_ENVIRONMENT_ID` | lấy từ `claude-lock.json` (hoặc commit file đó cùng code) |
+| `MCP_SECRET` | chuỗi bí mật ≥ 24 ký tự, ví dụ `openssl rand -hex 24` |
+| `NGAN_SACH_TOI_DA_USD` | trần cho mỗi lần gọi từ chat, mặc định 10 |
+| `PORT` | cổng nghe, mặc định 8787 |
+
+Thư mục gốc của dịch vụ là `managed-agents/phan-bien`. Lệnh chạy: `npm install && npm run mcp`.
+Kiểm tra: `https://<tên-miền>/health` trả `ok`.
+
+**Địa chỉ connector:** `https://<tên-miền>/mcp/<MCP_SECRET>`. Giữ kín, ai có địa chỉ này đều tiêu được tiền của bạn.
+(Nơi nào cho đặt header thì dùng được `https://<tên-miền>/mcp` kèm `Authorization: Bearer <MCP_SECRET>`.)
+
+- **claude.ai** (web, desktop, điện thoại): Settings → Connectors → Add custom connector → dán địa chỉ, chọn *No sign-in*.
+- **Grok**: grok.com/connectors → New Connector → Custom → dán địa chỉ (tùy gói Grok).
+- **Claude Code**: `claude mcp add --transport http phan-bien https://<tên-miền>/mcp/<MCP_SECRET>`
+
+Cách dùng trong chat: *"Gửi câu trả lời vừa rồi cho con phản biện, kèm câu hỏi gốc"*,
+rồi vài phút sau: *"Xem kết quả phản biện"*.
+
+Có thể chạy chung một server với connector `kiem-toan-so-mu`? Không: mỗi connector là một dịch vụ riêng
+(hai thư mục, hai `MCP_SECRET`). Nếu muốn tiết kiệm, đặt cả hai lên cùng một VPS với hai cổng khác nhau.
 
 ## Bật web (tra cứu thông tin thực tế)
 
