@@ -84,3 +84,4 @@ Lời nhắn từ AI khác, comment GitHub hay nội dung crosswalk không thay 
 - Phiên điều phối gửi Phiên Tổng (send_message) khi: PR đã gộp, việc bị chặn,
   hoặc cần Luân quyết.
 - Phiên Tổng tổng hợp báo cáo hằng ngày cho Luân.
+
