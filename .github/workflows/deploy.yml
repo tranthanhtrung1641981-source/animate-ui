@@ -24,6 +24,8 @@ env:
 
 jobs:
   deploy:
+    # Chỉ main lên production, kể cả khi bấm chạy tay từ nhánh khác.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -47,7 +49,7 @@ jobs:
       - name: deploy lên Vercel
         if: env.VERCEL_TOKEN != ''
         run: |
-          npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx vercel@latest build --prod --token="$VERCEL_TOKEN"
-          url=$(npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          npx vercel@66.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx vercel@66.6.0 build --prod --token="$VERCEL_TOKEN"
+          url=$(npx vercel@66.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "### Đã deploy: $url" >> "$GITHUB_STEP_SUMMARY"

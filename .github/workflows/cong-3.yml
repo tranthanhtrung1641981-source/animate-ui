@@ -1,43 +1,60 @@
-# Cổng 3 kiểm định, phản biện chéo: PR chỉ qua khi đã có nhãn "cong-3-dat".
-# Claude viết code; phiên điều phối dự án chỉ gắn nhãn này sau khi một AI
-# không phải Claude (Codex, Grok, Gemini) phản biện và kết luận "approved"
-# (xem docs/dieu-phoi.md).
-# Có commit mới đẩy lên thì nhãn bị gỡ: phải kiểm định lại bản mới.
+# Cổng 3 kiểm định, phản biện chéo (xem docs/dieu-phoi.md).
+#
+# PR chỉ qua khi cả hai điều sau đúng NGAY LÚC CHẠY (đọc qua API, không đọc
+# ảnh chụp trong payload sự kiện):
+#   1. PR đang có nhãn "cong-3-dat";
+#   2. comment "cong-3-dat: <sha>" mới nhất của chủ repo có <sha> trùng đúng
+#      head SHA hiện tại của PR.
+# Phiên điều phối chỉ viết comment đó sau khi một AI không phải Claude
+# (Codex, Grok, Gemini) phản biện đúng bản đó và kết luận "approved".
+# Có commit mới thì head SHA đổi, comment cũ không còn khớp: cổng tự đỏ,
+# không cần gỡ nhãn, nên workflow không cần quyền ghi.
+#
+# Dùng pull_request_target để workflow luôn lấy từ nhánh main: PR không tự
+# sửa được cổng của chính nó. An toàn vì job KHÔNG checkout và không chạy
+# code nào của PR, chỉ đọc PR, nhãn và comment qua API với quyền chỉ đọc.
 name: cong-3
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
 
 concurrency:
   group: cong-3-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 jobs:
   cong-3:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: kiểm nhãn
+      - name: kiểm nhãn và SHA đã phản biện
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
           PR: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
-          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'cong-3-dat') }}
         run: |
-          if [ "$ACTION" = "synchronize" ] && [ "$HAS_LABEL" = "true" ]; then
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/cong-3-dat" >/dev/null || true
-            echo "::error::Có commit mới sau lần kiểm định: đã gỡ nhãn cong-3-dat, cần kiểm định lại."
-            exit 1
-          fi
-          if [ "$HAS_LABEL" != "true" ]; then
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha')
+          labels=$(gh api "repos/$REPO/issues/$PR/labels?per_page=100" --jq '.[].name')
+          if ! grep -qx 'cong-3-dat' <<<"$labels"; then
             echo "::error::Chưa qua cổng 3: thiếu nhãn cong-3-dat."
             exit 1
           fi
-          echo "Cổng 3: đạt."
+          approved=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"$OWNER\") | .body" \
+            | grep -oE '^cong-3-dat: [0-9a-f]{40}' | tail -n 1 | cut -d' ' -f2 || true)
+          if [ -z "$approved" ]; then
+            echo "::error::Chưa qua cổng 3: có nhãn nhưng chưa có comment 'cong-3-dat: <sha>' của $OWNER."
+            exit 1
+          fi
+          if [ "$approved" != "$head" ]; then
+            echo "::error::Chưa qua cổng 3: bản đã phản biện là $approved, head hiện tại là $head. Cần phản biện lại bản mới."
+            exit 1
+          fi
+          echo "Cổng 3: đạt cho $head."

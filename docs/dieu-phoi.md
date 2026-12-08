@@ -39,10 +39,10 @@ Claude không tự phản biện code của Claude để qua cổng 3.
 2. **Điều phối kiểm lại**: chạy
    `pnpm install --frozen-lockfile && pnpm lint && pnpm check-types && pnpm build`
    và test đơn vị của gói bị đụng tới. Đọc diff: đúng việc giao, không lan ra ngoài.
-3. **Mở PR, kiểm tự động**: PR vào `main`. Workflow `ci`:
-   - job `ci` (lint, kiểu, build, test đơn vị): **bắt buộc**.
-   - job `giao-dien` (test tương tác Playwright trên trang docs, hơn 25 phút,
-     đang có vài test hỏng từ trước): chỉ để tham khảo, không chặn gộp.
+3. **Mở PR, kiểm tự động**: PR vào `main`. Workflow `ci`, job `ci` (lint,
+   kiểu, build, test đơn vị): **bắt buộc**. Test tương tác Playwright trên
+   trang docs (workflow `giao-dien`, hơn 25 phút, đang có vài test hỏng từ
+   trước) chạy hằng đêm trên `main` và khi bấm tay; chỉ để tham khảo.
 4. **Cổng 3 kiểm định, phản biện chéo**:
    - Lưu diff lên bàn: crosswalk `files put` đường dẫn
      `pr/<repo>-<số PR>.diff` (lấy từ
@@ -50,11 +50,19 @@ Claude không tự phản biện code của Claude để qua cổng 3.
    - Tạo task `for: <AI phản biện>`, `file: files/pr/<repo>-<số PR>.diff`,
      `details`: mục đích PR, điều cần soi (đúng sai, hồi quy, bảo mật, phạm vi),
      và yêu cầu kết luận bằng `done` với `verdict` approved / changes / rejected.
-   - `changes`: Claude sửa, đẩy commit mới (nhãn tự gỡ), gửi phản biện lại.
-   - `approved` và job `ci` xanh: gắn nhãn `cong-3-dat`
-     `gh api repos/<owner>/<repo>/issues/<số PR>/labels -f "labels[]=cong-3-dat"`.
-     Ghi tên AI phản biện và task id vào một comment trên PR.
-   - Workflow `cong-3` chỉ xanh khi có nhãn; commit mới đẩy lên là nhãn bị gỡ.
+   - `changes`: Claude sửa, đẩy commit mới, gửi phản biện lại.
+   - `approved` và job `ci` xanh, theo thứ tự:
+     1. Comment trên PR, dòng đầu đúng dạng `cong-3-dat: <head sha 40 ký tự>`
+        (SHA của đúng bản đã phản biện), sau đó tên AI phản biện và task id.
+        Comment phải do tài khoản chủ repo viết.
+     2. Gắn nhãn `cong-3-dat`
+        `gh api repos/<owner>/<repo>/issues/<số PR>/labels -f "labels[]=cong-3-dat"`.
+        Nhãn đã có sẵn (phản biện lại sau commit mới) thì chạy lại lần
+        `cong-3` đỏ của head đó (`actions/runs/<run_id>/rerun-failed-jobs`).
+   - Workflow `cong-3` (chạy bằng `pull_request_target`, luôn lấy bản trên
+     `main`, PR không tự sửa được) chỉ xanh khi có nhãn **và** SHA trong
+     comment `cong-3-dat:` mới nhất của chủ repo trùng head hiện tại. Commit
+     mới đẩy lên là cổng tự đỏ, phải phản biện lại.
 5. **Tự gộp khi đủ điều kiện**: bật auto-merge cho PR:
    `gh api -X PUT repos/<owner>/<repo>/pulls/<số PR>/ccr/auto_merge -f merge_method=squash`.
    GitHub tự gộp khi `ci` và `cong-3` cùng xanh (luật bảo vệ nhánh `main`).

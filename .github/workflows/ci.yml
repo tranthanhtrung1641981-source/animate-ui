@@ -1,7 +1,6 @@
 # Kiểm tự động của đường về một việc. Job "ci" (lint, kiểm kiểu, build,
-# test đơn vị) là bắt buộc để gộp. Job "giao-dien" (test tương tác
-# Playwright trên trang docs đã build) chỉ để tham khảo: chạy lâu và còn
-# vài test hỏng từ trước, nên không nằm trong luật bảo vệ nhánh.
+# test đơn vị) là bắt buộc để gộp. Test tương tác Playwright chạy riêng theo
+# lịch ở workflow giao-dien.yml, không chạy trên mỗi PR.
 name: ci
 
 on:
@@ -18,7 +17,6 @@ permissions:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   ci:
@@ -34,32 +32,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm check-types
+      # Trang docs đọc số sao GitHub lúc build; chỉ bước này cần token.
       - run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm --filter @animate-ui/cli --filter @animate-ui/vue test
-
-  giao-dien:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm --filter v2 exec playwright install --with-deps chromium
-      # Chạy trên bản build production: nhanh và ổn định hơn next dev.
-      - name: test tương tác
-        working-directory: apps/v2
-        run: |
-          pnpm next start -p 3300 > next.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3300 && break; sleep 2; done
-          pnpm test:interaction --reporter=dot
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-results
-          path: apps/v2/tests/.results
-          retention-days: 7
