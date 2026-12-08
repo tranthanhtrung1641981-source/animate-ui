@@ -1,0 +1,43 @@
+# Cổng 3 kiểm định, phản biện chéo: PR chỉ qua khi đã có nhãn "cong-3-dat".
+# Claude viết code; phiên điều phối dự án chỉ gắn nhãn này sau khi một AI
+# không phải Claude (Codex, Grok, Gemini) phản biện và kết luận "approved"
+# (xem docs/dieu-phoi.md).
+# Có commit mới đẩy lên thì nhãn bị gỡ: phải kiểm định lại bản mới.
+name: cong-3
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+concurrency:
+  group: cong-3-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  cong-3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: kiểm nhãn
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'cong-3-dat') }}
+        run: |
+          if [ "$ACTION" = "synchronize" ] && [ "$HAS_LABEL" = "true" ]; then
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/cong-3-dat" >/dev/null || true
+            echo "::error::Có commit mới sau lần kiểm định: đã gỡ nhãn cong-3-dat, cần kiểm định lại."
+            exit 1
+          fi
+          if [ "$HAS_LABEL" != "true" ]; then
+            echo "::error::Chưa qua cổng 3: thiếu nhãn cong-3-dat."
+            exit 1
+          fi
+          echo "Cổng 3: đạt."

@@ -1,0 +1,53 @@
+# Hàng đợi deploy: mỗi lần main thay đổi, trang docs (apps/v2) được build
+# và deploy lần lượt, không bao giờ hai bản cùng lúc. Một bản đang chờ mà
+# có bản mới hơn thì bản mới hơn thay chỗ (main mới nhất là cái cần lên).
+#
+# Đích deploy là Vercel, bật khi repo có secret VERCEL_TOKEN và biến
+# VERCEL_ORG_ID, VERCEL_PROJECT_ID (Settings > Secrets and variables > Actions).
+# Chưa có thì job chỉ build và ghi rõ là chưa deploy.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: chưa cấu hình đích deploy
+        if: env.VERCEL_TOKEN == ''
+        run: |
+          pnpm install --frozen-lockfile
+          GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} pnpm build
+          echo "### Đã build, CHƯA deploy: repo chưa có secret VERCEL_TOKEN" >> "$GITHUB_STEP_SUMMARY"
+      - name: deploy lên Vercel
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx vercel@latest build --prod --token="$VERCEL_TOKEN"
+          url=$(npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "### Đã deploy: $url" >> "$GITHUB_STEP_SUMMARY"
