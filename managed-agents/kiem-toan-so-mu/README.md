@@ -5,6 +5,11 @@ Nó tự tính lại bằng Python trong sandbox, tìm sai sót và trả về `
 (kèm `danh-dau-loi.xlsx` và `tinh-lai.py`). Mỗi lần soát là một *outcome*: bộ chấm riêng kiểm tra
 báo cáo theo tiêu chí trong `src/phan-bien.ts` (`RUBRIC`), chưa đạt thì agent phải làm lại.
 
+**Model:** Claude Sonnet 5.5 làm việc, **Claude Opus 5.5 làm cố vấn** (advisor): cố vấn đọc toàn bộ quá trình
+và góp ý trước khi agent tính toán và trước khi chốt báo cáo. Lời khuyên của cố vấn hiện ra trong luồng sự kiện
+của phiên (`agent.thread_message_received` từ `anthropic.advisor`). Bỏ cố vấn: xóa khối `multiagent` trong
+`agents/kiem-toan-so-mu.md` rồi chạy lại `ant apply`.
+
 ```
 agents/kiem-toan-so-mu.md            cấu hình agent + hướng dẫn (system prompt)
 environments/kiem-toan-so-mu.yaml    sandbox: mạng giới hạn, không web, không MCP
