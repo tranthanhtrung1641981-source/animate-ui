@@ -1,3 +1,7 @@
 node_modules/
 ket-qua/
 .env
+dist/
+goi-hosting/
+thanh-trung-ids.json
+thanh-trung-ids.lock

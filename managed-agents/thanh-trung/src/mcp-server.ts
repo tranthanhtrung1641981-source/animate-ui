@@ -11,6 +11,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import { taoAgentMotLan } from "./tao-agent.js";
 import { layCauHinh, layKetQua, linkConsole, NGAN_SACH_MAC_DINH_CENT, taoPhien, xemTrangThai } from "./thanh-trung.js";
 
 const SECRET = process.env.MCP_SECRET ?? "";
@@ -18,7 +19,18 @@ if (SECRET.length < 24) {
   console.error("Cần đặt MCP_SECRET dài ít nhất 24 ký tự (ví dụ: openssl rand -hex 24).");
   process.exit(1);
 }
-layCauHinh(); // báo lỗi ngay khi khởi động nếu chưa có ID agent/environment
+function daCoAgent(): boolean {
+  try {
+    layCauHinh();
+    return true;
+  } catch {
+    return false;
+  }
+}
+if (!daCoAgent()) {
+  // Không dừng server: trên hosting không có `ant`, agent được tạo qua đường dẫn /tao-agent/<MCP_SECRET>.
+  console.warn("Chưa có ID agent/environment. Mở https://<tên-miền>/tao-agent/<MCP_SECRET> để tạo Thành Trung.");
+}
 
 const PORT = Number(process.env.PORT ?? 8787);
 
@@ -198,11 +210,35 @@ http
   .createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/health") {
-      res.writeHead(200).end("ok");
+      res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+      res.end(daCoAgent() ? "ok" : "ok (chưa có agent: mở /tao-agent/<MCP_SECRET> để tạo Thành Trung)");
       return;
     }
-    const m = url.pathname.match(/^\/mcp(?:\/([^/]+))?\/?$/);
     const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+
+    // Tạo agent một lần, không cần `ant` CLI. Gọi lại chỉ trả về ID đã có.
+    const t = url.pathname.match(/^\/tao-agent(?:\/([^/]+))?\/?$/);
+    if (t) {
+      res.setHeader("content-type", "text/plain; charset=utf-8");
+      if (!(dungSecret(t[1]) || dungSecret(bearer))) {
+        res.writeHead(401).end("Sai hoặc thiếu MCP_SECRET.");
+        return;
+      }
+      try {
+        const kq = await taoAgentMotLan(client);
+        res.writeHead(200).end(
+          (kq.moiTao ? "Đã tạo Thành Trung." : "Thành Trung đã có từ trước, không tạo thêm.") +
+            `\nagent: ${kq.agentId}\nenvironment: ${kq.environmentId}\n` +
+            "ID đã lưu trong thanh-trung-ids.json trên hosting. Connector dùng được ngay.",
+        );
+      } catch (err) {
+        console.error(err);
+        res.writeHead(500).end(`Tạo agent lỗi: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      return;
+    }
+
+    const m = url.pathname.match(/^\/mcp(?:\/([^/]+))?\/?$/);
     if (!m || !(dungSecret(m[1]) || dungSecret(bearer))) {
       res.writeHead(m ? 401 : 404).end();
       return;

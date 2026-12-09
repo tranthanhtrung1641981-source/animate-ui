@@ -9,7 +9,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic, { toFile } from "@anthropic-ai/sdk";
 
-const THU_MUC_DU_AN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** Thư mục managed-agents/thanh-trung (chạy từ src/ bằng tsx hay từ dist/ bằng node đều đúng). */
+export const THU_MUC_DU_AN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** ID do src/tao-agent.ts ghi khi tạo agent không qua `ant apply`. */
+export const FILE_ID = path.join(THU_MUC_DU_AN, "thanh-trung-ids.json");
 const DIR_DAU_VAO = "/workspace/dau-vao";
 
 /** Hạn mức mặc định cho mỗi lần phản biện: 300 cent = 3 USD. */
@@ -56,12 +59,18 @@ export interface CauHinh {
 }
 
 /**
- * Lấy ID agent/environment: ưu tiên biến môi trường, sau đó tới claude-lock.json do `ant apply` ghi.
+ * Lấy ID agent/environment theo thứ tự: biến môi trường, thanh-trung-ids.json (do tao-agent ghi),
+ * rồi claude-lock.json do `ant apply` ghi.
  * `ant apply` dùng lockfile gần nhất tính từ thư mục hiện tại trở lên, nên ở đây cũng tìm ngược lên các thư mục cha.
  */
 export function layCauHinh(): CauHinh {
   let agentId = process.env.THANH_TRUNG_AGENT_ID;
   let environmentId = process.env.THANH_TRUNG_ENVIRONMENT_ID;
+  if ((!agentId || !environmentId) && fs.existsSync(FILE_ID)) {
+    const ids = JSON.parse(fs.readFileSync(FILE_ID, "utf8")) as Partial<CauHinh>;
+    agentId ||= ids.agentId;
+    environmentId ||= ids.environmentId;
+  }
   for (let dir = THU_MUC_DU_AN; !(agentId && environmentId); dir = path.dirname(dir)) {
     const lockPath = path.join(dir, "claude-lock.json");
     if (fs.existsSync(lockPath)) {
@@ -77,7 +86,7 @@ export function layCauHinh(): CauHinh {
   }
   if (!agentId || !environmentId) {
     throw new Error(
-      "Chưa có ID agent/environment. Chạy `ant apply` trước (xem README.md), " +
+      "Chưa có ID agent/environment. Chạy `ant apply` hoặc tao-agent trước (xem README.md), " +
         "hoặc đặt THANH_TRUNG_AGENT_ID và THANH_TRUNG_ENVIRONMENT_ID.",
     );
   }

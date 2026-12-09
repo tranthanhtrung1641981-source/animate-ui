@@ -17,6 +17,8 @@ environments/thanh-trung.yaml    sandbox: mạng giới hạn, không web, khôn
 src/thanh-trung.ts               lõi: tạo phiên, theo dõi, lấy báo cáo
 src/cli.ts                       gọi bằng dòng lệnh
 src/mcp-server.ts                connector MCP cho claude.ai, Grok, Claude Code
+src/tao-agent.ts                 tạo agent không cần `ant` (dùng trên hosting)
+app.cjs, dong-goi-hosting.sh     chạy trên hosting "Setup Node.js App" (xem HUONG-DAN-HOSTING.md)
 ```
 
 **Chi phí:** tính vào tài khoản Claude Console (không nằm trong gói claude.ai): token theo giá model
@@ -37,6 +39,10 @@ ant apply agents/thanh-trung.md environments/thanh-trung.yaml                # t
 `ant apply` ghi ID vào `claude-lock.json` gần nhất (ngay trong thư mục này nếu chưa có lockfile nào ở thư mục cha):
 hãy commit file đó, nếu không lần sau sẽ tạo trùng agent. Muốn sửa agent: sửa file rồi chạy lại lệnh `ant apply` ở trên.
 **Đừng đổi tên hai file cấu hình sau khi đã apply**: `ant apply` khóa theo đường dẫn file, đổi tên sẽ tạo agent mới.
+
+**Không có `ant` (chỉ có hosting):** `npm run tao-agent` hoặc mở `https://<tên-miền>/tao-agent/<MCP_SECRET>` khi connector
+đã chạy. Cách này đọc đúng hai file cấu hình trên, tạo agent một lần và ghi ID vào `thanh-trung-ids.json`.
+Chỉ chọn **một** trong hai cách (`ant apply` hoặc tao-agent), nếu không sẽ có hai agent.
 
 ## 2. Gọi bằng dòng lệnh
 
@@ -78,6 +84,9 @@ Connector cung cấp 2 công cụ: `thanh_trung_phan_bien` (gửi câu trả l�
 và `thanh_trung_xem_ket_qua` (xem tiến độ / lấy báo cáo).
 
 ### 4.1. Chạy server
+
+Hosting DirectAdmin/cPanel có "Setup Node.js App": làm theo [HUONG-DAN-HOSTING.md](HUONG-DAN-HOSTING.md)
+(gói tải lên tạo bằng `npm run dong-goi-hosting`). Các nơi khác:
 
 Chạy trên một nơi có HTTPS cổng 443 (Render, Railway, Fly.io, VPS có Caddy/Nginx…).
 Thư mục gốc của dịch vụ là `managed-agents/thanh-trung`. Lệnh chạy: `npm install && npm run mcp`.
