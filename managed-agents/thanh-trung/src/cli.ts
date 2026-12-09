@@ -1,15 +1,15 @@
 // Gọi Thành Trung (con phản biện) từ dòng lệnh.
 //
-//   npm run phan-bien -- --cau-hoi "Tính lãi kép 100tr, 7%/năm, 5 năm" \
+//   npm run thanh-trung -- --cau-hoi "Tính lãi kép 100tr, 7%/năm, 5 năm" \
 //       --cau-tra-loi "Sau 5 năm được 140,26 triệu"
 //
-//   npm run phan-bien -- --cau-tra-loi-file tra-loi.md --cau-hoi-file hoi.md tai-lieu.pdf du-lieu.xlsx
+//   npm run thanh-trung -- --cau-tra-loi-file tra-loi.md --cau-hoi-file hoi.md tai-lieu.pdf du-lieu.xlsx
 
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
-import { guiYeuCau, layKetQua, linkConsole, NGAN_SACH_MAC_DINH_CENT, taoPhien, theoDoi } from "./phan-bien.js";
+import { guiYeuCau, layKetQua, linkConsole, NGAN_SACH_MAC_DINH_CENT, taoPhien, theoDoi } from "./thanh-trung.js";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -28,7 +28,7 @@ const { values, positionals } = parseArgs({
 
 if (values.help || (!values["cau-tra-loi"] && !values["cau-tra-loi-file"])) {
   console.log(`Cách dùng:
-  npm run phan-bien -- --cau-tra-loi "<câu trả lời cần phản biện>" [--cau-hoi "<câu hỏi gốc>"] [file tài liệu...]
+  npm run thanh-trung -- --cau-tra-loi "<câu trả lời cần phản biện>" [--cau-hoi "<câu hỏi gốc>"] [file tài liệu...]
 Tùy chọn:
   --cau-tra-loi-file <tệp>  đọc câu trả lời từ tệp thay vì --cau-tra-loi
   --cau-hoi-file <tệp>      đọc câu hỏi gốc từ tệp thay vì --cau-hoi

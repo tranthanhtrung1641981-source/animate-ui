@@ -1,4 +1,4 @@
-// Lõi gọi agent "phan-bien" (Claude Managed Agents): phản biện mọi loại câu trả lời.
+// Lõi gọi agent "Thành Trung" (Claude Managed Agents): phản biện mọi loại câu trả lời.
 // Dùng cho lệnh CLI (src/cli.ts) hoặc gọi thẳng từ code của bạn.
 //
 // Agent và environment được tạo MỘT LẦN bằng `ant apply` (xem README.md).
@@ -22,10 +22,10 @@ export const RUBRIC = `# Tiêu chí chấm báo cáo phản biện (bản khởi
 - Số liệu và phép tính được TỰ TÍNH LẠI bằng code; code trong câu trả lời được chạy thử nếu chạy được (không chạy được thì nói rõ vì sao). Khi đã tính lại hoặc chạy thử, có file kiểm chứng (ví dụ /mnt/session/outputs/kiem-chung.py) chạy lại được.
 - Trích dẫn hoặc tóm tắt tài liệu được đối chiếu với file gốc trong /workspace/dau-vao/ nếu có, ghi rõ vị trí.
 - Mỗi mục trong phần "Lỗi" có mức (NGHIÊM TRỌNG / VỪA / NHỎ), vị trí, điều con chính nói, điều đúng và lý do. Không có lỗi nào thiếu bằng chứng.
-- Điểm chưa chắc chắn nằm ở "Nghi vấn", không lẫn vào "Lỗi". Khẳng định không có nguồn để đối chiếu được ghi "Chưa kiểm chứng được", không bị kết luận Sai.
+- Điểm chưa chắc chắn nằm ở "Nghi vấn", không lẫn vào "Lỗi". Khẳng định về sự kiện không có nguồn để đối chiếu được ghi "Chưa kiểm chứng được"; chỉ được kết luận Sai khi chứng minh được bằng tính toán, logic, hoặc tài liệu gửi kèm.
 - Nếu có câu hỏi gốc: có mục "Thiếu sót so với câu hỏi" soát việc trả lời đúng và đủ mọi ý, mọi ràng buộc được hỏi.
 - Mục "Phản biện lập luận" nêu giả định ngầm, chỗ suy diễn, và phản biện mạnh nhất đối với kết luận chính.
-- KẾT LUẬN nhất quán với nội dung: có lỗi NGHIÊM TRỌNG thì không được ĐẠT; ĐẠT thì không có lỗi NGHIÊM TRỌNG hay VỪA.
+- KẾT LUẬN theo đúng quy tắc: có lỗi NGHIÊM TRỌNG → ❌ SAI; có lỗi VỪA, hoặc khẳng định quan trọng chưa kiểm chứng được → ⚠️ CẦN XEM LẠI; chỉ có lỗi NHỎ hoặc không có lỗi → ✅ ĐẠT.
 - Báo cáo viết bằng ngôn ngữ của câu hỏi gốc (mặc định tiếng Việt), không còn chỗ để trống hay ghi chú tạm.
 `;
 
@@ -55,34 +55,42 @@ export interface CauHinh {
   environmentId: string;
 }
 
-/** Lấy ID agent/environment: ưu tiên biến môi trường, sau đó tới claude-lock.json do `ant apply` ghi. */
+/**
+ * Lấy ID agent/environment: ưu tiên biến môi trường, sau đó tới claude-lock.json do `ant apply` ghi.
+ * `ant apply` dùng lockfile gần nhất tính từ thư mục hiện tại trở lên, nên ở đây cũng tìm ngược lên các thư mục cha.
+ */
 export function layCauHinh(): CauHinh {
-  let agentId = process.env.PHAN_BIEN_AGENT_ID;
-  let environmentId = process.env.PHAN_BIEN_ENVIRONMENT_ID;
-  if (!agentId || !environmentId) {
-    const lockPath = path.join(THU_MUC_DU_AN, "claude-lock.json");
+  let agentId = process.env.THANH_TRUNG_AGENT_ID;
+  let environmentId = process.env.THANH_TRUNG_ENVIRONMENT_ID;
+  for (let dir = THU_MUC_DU_AN; !(agentId && environmentId); dir = path.dirname(dir)) {
+    const lockPath = path.join(dir, "claude-lock.json");
     if (fs.existsSync(lockPath)) {
       const lock = JSON.parse(fs.readFileSync(lockPath, "utf8")) as {
         resources?: Record<string, { id?: string }>;
       };
       const tim = (duoi: string) =>
         Object.entries(lock.resources ?? {}).find(([k]) => k.endsWith(duoi))?.[1]?.id;
-      agentId ??= tim("agents/phan-bien.md");
-      environmentId ??= tim("environments/phan-bien.yaml");
+      agentId ??= tim("agents/thanh-trung.md");
+      environmentId ??= tim("environments/thanh-trung.yaml");
     }
+    if (path.dirname(dir) === dir) break;
   }
   if (!agentId || !environmentId) {
     throw new Error(
       "Chưa có ID agent/environment. Chạy `ant apply` trước (xem README.md), " +
-        "hoặc đặt PHAN_BIEN_AGENT_ID và PHAN_BIEN_ENVIRONMENT_ID.",
+        "hoặc đặt THANH_TRUNG_AGENT_ID và THANH_TRUNG_ENVIRONMENT_ID.",
     );
   }
   return { agentId, environmentId };
 }
 
+/** Tên file luôn dành cho câu trả lời và câu hỏi gốc; file gửi kèm trùng tên sẽ được đổi tên. */
+const TEN_DANH_RIENG = ["cau-tra-loi.md", "cau-hoi.md"];
+
 function tenAnToan(ten: string): string {
   const goc = path.basename(ten).replace(/[^\p{L}\p{N}._ -]/gu, "_").trim();
-  return goc || "tep";
+  // "." và ".." sẽ trỏ ra ngoài thư mục đầu vào; tên chỉ gồm dấu chấm cũng không dùng được.
+  return !goc || /^\.+$/.test(goc) ? "tep" : goc;
 }
 
 export function linkConsole(sessionId: string): string {
@@ -118,41 +126,46 @@ export async function taoPhien(
   if (!yc.cauTraLoi?.trim()) throw new Error("Thiếu câu trả lời cần phản biện (cauTraLoi).");
   const { agentId, environmentId } = layCauHinh();
 
-  const tep: TepDauVao[] = [
+  // Kiểm tra hạn mức TRƯỚC khi tải file lên, để lỗi không bỏ lại file thừa.
+  const cent = Math.round(yc.nganSachCent ?? NGAN_SACH_MAC_DINH_CENT);
+  if (!(cent >= 1)) throw new Error("Hạn mức phải từ 1 cent (0,01 USD) trở lên.");
+
+  const coCauHoi = Boolean(yc.cauHoi?.trim());
+  const tep: { ten: string; noiDung: Buffer | string }[] = [
     { ten: "cau-tra-loi.md", noiDung: yc.cauTraLoi },
-    ...(yc.cauHoi?.trim() ? [{ ten: "cau-hoi.md", noiDung: yc.cauHoi }] : []),
-    ...(yc.tep ?? []),
+    ...(coCauHoi ? [{ ten: "cau-hoi.md", noiDung: yc.cauHoi! }] : []),
   ];
-  // Tên dành riêng: file người dùng gửi kèm trùng tên sẽ được đổi tên, không đè lên.
-  const daDung = new Set<string>();
-  const resources: Anthropic.Beta.Sessions.BetaManagedAgentsFileResourceParams[] = [];
-  const fileIds: string[] = [];
-  for (const t of tep) {
+  const daDung = new Set<string>(TEN_DANH_RIENG);
+  for (const t of yc.tep ?? []) {
     let ten = tenAnToan(t.ten);
     while (daDung.has(ten)) ten = `1-${ten}`;
     daDung.add(ten);
-    const noiDung = typeof t.noiDung === "string" ? Buffer.from(t.noiDung, "utf8") : t.noiDung;
-    const up = await client.files.upload({ file: await toFile(noiDung, ten) });
-    fileIds.push(up.id);
-    resources.push({ type: "file", file_id: up.id, mount_path: `${DIR_DAU_VAO}/${ten}` });
+    tep.push({ ten, noiDung: t.noiDung });
   }
 
-  const cent = Math.round(yc.nganSachCent ?? NGAN_SACH_MAC_DINH_CENT);
-  if (!(cent > 0)) throw new Error("Hạn mức phải lớn hơn 0 cent.");
+  const resources: Anthropic.Beta.Sessions.BetaManagedAgentsFileResourceParams[] = [];
+  const fileIds: string[] = [];
+  try {
+    for (const t of tep) {
+      const noiDung = typeof t.noiDung === "string" ? Buffer.from(t.noiDung, "utf8") : t.noiDung;
+      const up = await client.files.upload({ file: await toFile(noiDung, t.ten) });
+      fileIds.push(up.id);
+      resources.push({ type: "file", file_id: up.id, mount_path: `${DIR_DAU_VAO}/${t.ten}` });
+    }
 
-  const session = await client.beta.sessions.create({
-    agent: agentId,
-    environment_id: environmentId,
-    title: `Phản biện ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
-    metadata: { nguon },
-    resources,
-    budget: { type: "limit", max_list_cost: { amount: String(cent), currency: "USD" } },
-    ...(guiNgay ? { initial_events: [suKienKhoiDong(yc)] } : {}),
-  });
-
-  // File gốc đã được sao chép vào session; xóa bản tải lên để không tốn chỗ lưu trữ.
-  await Promise.allSettled(fileIds.map((id) => client.files.delete(id)));
-  return session;
+    return await client.beta.sessions.create({
+      agent: agentId,
+      environment_id: environmentId,
+      title: `Thành Trung phản biện ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
+      metadata: { nguon },
+      resources,
+      budget: { type: "limit", max_list_cost: { amount: String(cent), currency: "USD" } },
+      ...(guiNgay ? { initial_events: [suKienKhoiDong(yc)] } : {}),
+    });
+  } finally {
+    // Thành công: file đã được sao chép vào session. Lỗi: file không còn dùng tới. Cả hai trường hợp đều xóa bản tải lên.
+    await Promise.allSettled(fileIds.map((id) => client.files.delete(id)));
+  }
 }
 
 export async function guiYeuCau(client: Anthropic, sessionId: string, yc: YeuCauPhanBien) {
@@ -223,7 +236,7 @@ export interface TrangThai {
  * Nếu phiên đang chờ duyệt thì từ chối luôn, vì không có người duyệt.
  */
 export async function xemTrangThai(client: Anthropic, sessionId: string): Promise<TrangThai> {
-  const session = await client.beta.sessions.retrieve(sessionId);
+  const session = await layPhienCuaThanhTrung(client, sessionId);
   const ketQuaCham: string[] = [];
   let tinNhanCuoi: string | undefined;
   let lyDoDung: string | undefined;
@@ -269,6 +282,18 @@ export async function xemTrangThai(client: Anthropic, sessionId: string): Promis
   };
 }
 
+/**
+ * Lấy session và chắc chắn nó thuộc agent Thành Trung. Cùng một API key có thể có phiên của agent khác
+ * (ví dụ kiem-toan-so-mu); không được đụng tới chúng, nhất là không tự từ chối thao tác đang chờ duyệt của chúng.
+ */
+export async function layPhienCuaThanhTrung(client: Anthropic, sessionId: string) {
+  const session = await client.beta.sessions.retrieve(sessionId);
+  if (session.agent?.id !== layCauHinh().agentId) {
+    throw new Error(`Phiên ${sessionId} không phải phiên của Thành Trung.`);
+  }
+  return session;
+}
+
 export interface KetQuaTep {
   baoCao: string | null;
   tep: { ten: string; id: string; kichThuoc: number }[];
@@ -276,6 +301,7 @@ export interface KetQuaTep {
 
 /** Lấy báo cáo và danh sách file đầu ra; nếu có thuMucLuu thì tải tất cả về đó. */
 export async function layKetQua(client: Anthropic, sessionId: string, thuMucLuu?: string): Promise<KetQuaTep> {
+  await layPhienCuaThanhTrung(client, sessionId);
   let ds: Anthropic.Beta.Files.BetaFileMetadata[] = [];
   for (let lan = 0; lan < 4; lan++) {
     ds = [];

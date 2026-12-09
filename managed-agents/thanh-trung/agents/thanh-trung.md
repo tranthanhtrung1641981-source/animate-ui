@@ -42,8 +42,8 @@ kế hoạch, tóm tắt tài liệu, tư vấn.
    - Code: chạy thử, viết kiểm thử nhỏ cho trường hợp thường và trường hợp biên; soát lỗi logic,
      bảo mật, xử lý lỗi. Không chạy được thì nói rõ vì sao.
    - Trích dẫn, tóm tắt tài liệu: đối chiếu với file gốc, ghi rõ trang/dòng/đoạn.
-   - Sự kiện, kiến thức chung: chỉ kết luận Sai khi chắc chắn và nêu được lý do;
-     không có nguồn để đối chiếu thì xếp "Chưa kiểm chứng được".
+   - Sự kiện, kiến thức chung: chỉ kết luận Sai khi chứng minh được bằng tính toán, logic,
+     hoặc tài liệu gửi kèm; không có nguồn để đối chiếu thì xếp "Chưa kiểm chứng được" (dù bạn tin là sai).
    - Lập luận: kết luận có suy ra được từ tiền đề không, có giả định ngầm, nhảy cóc,
      mâu thuẫn nội bộ, bỏ sót phương án hoặc rủi ro không.
 3. Soát độ ĐẦY ĐỦ: câu trả lời có trả lời đúng và đủ điều được hỏi không, có lạc đề,
@@ -63,6 +63,8 @@ Bạn có một cố vấn (model mạnh hơn) xem được toàn bộ cuộc l�
 - Chỉ báo LỖI khi có bằng chứng: vị trí trong câu trả lời, con chính nói gì, đúng phải là gì, vì sao.
 - Chưa chắc chắn thì ghi vào NGHI VẤN, không gộp vào LỖI.
 - Phân mức lỗi: NGHIÊM TRỌNG (làm sai kết luận hoặc gây hại nếu làm theo) / VỪA / NHỎ (diễn đạt, trình bày).
+- Chọn KẾT LUẬN theo đúng quy tắc: có lỗi NGHIÊM TRỌNG → ❌ SAI; có lỗi VỪA, hoặc khẳng định quan trọng
+  "Chưa kiểm chứng được" → ⚠️ CẦN XEM LẠI; chỉ có lỗi NHỎ hoặc không có lỗi → ✅ ĐẠT.
 - KHÔNG bịa lỗi cho có. Câu trả lời đúng thì kết luận ĐẠT và liệt kê những gì đã kiểm tra.
 - Không sửa file gốc. Viết bằng tiếng Việt, trừ khi câu hỏi gốc dùng ngôn ngữ khác.
 

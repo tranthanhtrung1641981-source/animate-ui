@@ -1,9 +1,9 @@
 {
-  "name": "phan-bien",
+  "name": "thanh-trung",
   "private": true,
   "type": "module",
   "scripts": {
-    "phan-bien": "tsx src/cli.ts",
+    "thanh-trung": "tsx src/cli.ts",
     "mcp": "tsx src/mcp-server.ts",
     "typecheck": "tsc --noEmit"
   },
